@@ -12,7 +12,7 @@ public class Core {
 
     /// Starts `Core` with `plugins`. Generic code reaches a chain only through the registry, so a list without
     /// a plugin runs without that chain.
-    static func initApp(config: Config, plugins: [BlockchainPlugin], widgetRefresher: IWidgetRefresher? = nil) throws {
+    public static func initApp(config: Config, plugins: [BlockchainPlugin], widgetRefresher: IWidgetRefresher? = nil) throws {
         let core = try Core(config: config, plugins: plugins, widgetRefresher: widgetRefresher)
         instance = core
 
@@ -348,11 +348,14 @@ public class Core {
             marketKit: marketKit,
             walletManager: walletManager,
             coinManager: coinManager,
+            accountManager: accountManager,
             restoreStateManager: restoreStateManager,
             restoreSettingsManager: restoreSettingsManager,
             testNetManager: testNetManager,
             blockchainSettingsStorage: blockchainSettingsStorage,
-            spamWrapper: spamWrapper
+            spamWrapper: spamWrapper,
+            autoEnableTokensOnReceive: config.autoEnableTokensOnReceive,
+            appLabel: AppConfig.label
         )
         let registry = BlockchainRegistry(plugins: plugins)
         try registry.bootstrap(context: pluginContext)
@@ -396,6 +399,7 @@ public class Core {
             thorChainKitManager: thorChainKitManager,
             mayaChainKitManager: mayaChainKitManager
         )
+        pluginContext.attach(adapterManager: adapterManager)
         transactionAdapterManager = TransactionAdapterManager(
             adapterManager: adapterManager,
             evmBlockchainManager: evmBlockchainManager,

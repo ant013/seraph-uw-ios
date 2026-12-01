@@ -929,7 +929,7 @@ extension USwapMultiSwapProvider {
         return MerkleTransactionAdapter.allowProtection(blockchainTypeIn: tokenIn.blockchainType, blockchainTypeOut: tokenOut.blockchainType)
     }
 
-    enum SwapError: Error, UserFacingError {
+    public enum SwapError: Error, UserFacingError {
         case unsupportedTokenIn
         case unsupportedTokenOut
         case noRoutes
@@ -962,10 +962,9 @@ extension USwapMultiSwapProvider {
         case noXrpAdapter
         case noTronAdapter
         case noEvmAdapter
-        case noNearAdapter
 
         /// Only the cases that carry text meant for the user; the rest render the generic copy.
-        var errorDescription: String? {
+        public var errorDescription: String? {
             switch self {
             case let .previewAddressRejected(message), let .addressBlacklisted(message):
                 return message.isEmpty ? nil : message

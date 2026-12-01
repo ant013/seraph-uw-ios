@@ -1,7 +1,7 @@
 import SwiftUI
 
-struct ThemeButton: View {
-    let text: String
+public struct ThemeButton: View {
+    private let title: Title
     var icon: String?
     var iconColorStyle: ColorStyle?
     var spinner: Bool = false
@@ -13,6 +13,58 @@ struct ThemeButton: View {
     let action: () -> Void
 
     @Environment(\.layoutDirection) var layoutDirection
+
+    public init(
+        text: String,
+        icon: String? = nil,
+        iconColorStyle: ColorStyle? = nil,
+        spinner: Bool = false,
+        progress: Double? = nil,
+        style: ThemeButton.Style = .primary,
+        mode: ThemeButton.Mode = .solid,
+        size: ThemeButton.Size = .medium,
+        action: @escaping () -> Void
+    ) {
+        self.init(title: .verbatim(text), icon: icon, iconColorStyle: iconColorStyle, spinner: spinner, progress: progress, style: style, mode: mode, size: size, action: action)
+    }
+
+    /// A key looked up in `bundle`'s strings, such as a chain package's own `Localizable.xcstrings`.
+    public init(
+        text: LocalizedStringKey,
+        bundle: Bundle,
+        icon: String? = nil,
+        iconColorStyle: ColorStyle? = nil,
+        spinner: Bool = false,
+        progress: Double? = nil,
+        style: ThemeButton.Style = .primary,
+        mode: ThemeButton.Mode = .solid,
+        size: ThemeButton.Size = .medium,
+        action: @escaping () -> Void
+    ) {
+        self.init(title: .localized(text, bundle: bundle), icon: icon, iconColorStyle: iconColorStyle, spinner: spinner, progress: progress, style: style, mode: mode, size: size, action: action)
+    }
+
+    private init(
+        title: Title,
+        icon: String?,
+        iconColorStyle: ColorStyle?,
+        spinner: Bool,
+        progress: Double?,
+        style: ThemeButton.Style,
+        mode: ThemeButton.Mode,
+        size: ThemeButton.Size,
+        action: @escaping () -> Void
+    ) {
+        self.title = title
+        self.icon = icon
+        self.iconColorStyle = iconColorStyle
+        self.spinner = spinner
+        self.progress = progress
+        self.style = style
+        self.mode = mode
+        self.size = size
+        self.action = action
+    }
 
     /// with an icon, the icon + text block sits this far toward the leading edge; the paddings stay symmetric
     private static let iconContentShift: CGFloat = .margin4
@@ -26,7 +78,7 @@ struct ThemeButton: View {
         return layoutDirection == .rightToLeft ? Self.iconContentShift : -Self.iconContentShift
     }
 
-    var body: some View {
+    public var body: some View {
         Button(action: action) {
             HStack(spacing: size.iconSpacing) {
                 if let progress {
@@ -42,7 +94,7 @@ struct ThemeButton: View {
                     Image(icon).buttonIcon(size: size.iconSize).foregroundColor(ifSet: iconColorStyle)
                 }
 
-                Text(text)
+                titleText
                     .font(size.textStyle.font)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -51,6 +103,13 @@ struct ThemeButton: View {
             .offset(x: contentOffset)
         }
         .buttonStyle(ThemeButtonStyle(style: style, mode: mode, size: size))
+    }
+
+    private var titleText: Text {
+        switch title {
+        case let .verbatim(text): Text(text)
+        case let .localized(key, bundle): Text(key, bundle: bundle)
+        }
     }
 
     private struct ThemeButtonStyle: ButtonStyle {
@@ -76,17 +135,23 @@ struct ThemeButton: View {
 }
 
 extension ThemeButton {
-    enum Style {
+    /// What the button's label shows: a string as is, or a key looked up in a bundle.
+    private enum Title {
+        case verbatim(String)
+        case localized(LocalizedStringKey, bundle: Bundle)
+    }
+
+    public enum Style {
         case primary
         case secondary
     }
 
-    enum Mode {
+    public enum Mode {
         case solid
         case transparent
     }
 
-    enum Size {
+    public enum Size {
         case medium
         case small
 
