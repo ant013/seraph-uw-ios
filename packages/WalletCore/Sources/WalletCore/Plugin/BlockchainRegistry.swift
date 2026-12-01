@@ -6,6 +6,10 @@ public final class BlockchainRegistry {
 
     let adapterCapabilities: [AdapterCapability]
     let lifecycleCapabilities: [LifecycleCapability]
+    let networkSettingsCapabilities: [NetworkSettingsCapability]
+    let swapCapabilities: [SwapCapability]
+    let tokenCapabilities: [TokenCapability]
+    let accountCapabilities: [AccountCapability]
 
     private let descriptorsByType: [BlockchainType: BlockchainDescriptor]
     private let pluginsByType: [BlockchainType: BlockchainPlugin]
@@ -32,6 +36,10 @@ public final class BlockchainRegistry {
         self.pluginsByType = pluginsByType
         adapterCapabilities = accepted.compactMap { $0 as? AdapterCapability }
         lifecycleCapabilities = accepted.compactMap { $0 as? LifecycleCapability }
+        networkSettingsCapabilities = accepted.compactMap { $0 as? NetworkSettingsCapability }
+        swapCapabilities = accepted.compactMap { $0 as? SwapCapability }
+        tokenCapabilities = accepted.compactMap { $0 as? TokenCapability }
+        accountCapabilities = accepted.compactMap { $0 as? AccountCapability }
     }
 
     public func descriptor(for type: BlockchainType) -> BlockchainDescriptor? {
@@ -54,6 +62,22 @@ public final class BlockchainRegistry {
 
     func adapterCapability(for type: BlockchainType) -> AdapterCapability? {
         pluginsByType[type] as? AdapterCapability
+    }
+
+    func swapCapability(for type: BlockchainType) -> SwapCapability? {
+        pluginsByType[type] as? SwapCapability
+    }
+
+    func addressCapability(for type: BlockchainType) -> AddressCapability? {
+        pluginsByType[type] as? AddressCapability
+    }
+
+    func accountCapability(for type: BlockchainType) -> AccountCapability? {
+        pluginsByType[type] as? AccountCapability
+    }
+
+    func transactionSummary(record: TransactionRecord) -> TransactionSummary? {
+        (pluginsByType[record.source.blockchainType] as? TransactionPresentationCapability)?.summary(record: record)
     }
 
     func bootstrap(context: PluginContext) throws {

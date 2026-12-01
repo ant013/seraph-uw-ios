@@ -74,7 +74,7 @@ public class NearKitManager {
             _nearKit.stop()
         }
 
-        let network = Self.network
+        let network = network
 
         let kit = try NearKit.Kit.instance(
             accountId: accountId,
@@ -143,7 +143,7 @@ extension NearKitManager {
     }
 
     static var network: NearKit.Network {
-        Core.shared.nearKitManager.network
+        NearPlugin.shared.kitManager.network
     }
 
     var nearKit: NearKit.Kit? {
