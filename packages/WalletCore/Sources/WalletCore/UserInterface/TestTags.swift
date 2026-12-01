@@ -27,6 +27,8 @@ enum TestTags {
     static let createPassphraseEye = "create_passphrase_eye"
     static let createPassphraseConfirmInput = "create_passphrase_confirm_input"
     static let createPassphraseConfirmEye = "create_passphrase_confirm_eye"
+    static let createAdvancedOptions = "create_advanced_options"
+    static let createMnemonicKind = "create_mnemonic_kind"
     static let createSubmit = "create_submit"
 
     static let importRecoveryPhrase = "import_recovery_phrase"
@@ -45,6 +47,8 @@ enum TestTags {
     static let restorePhraseClear = "restore_phrase_clear"
     static let restorePassphraseInput = "restore_passphrase_input"
     static let restorePassphraseEye = "restore_passphrase_eye"
+    static let restoreAdvancedOptions = "restore_advanced_options"
+    static let restoreWordlist = "restore_wordlist"
     static let restoreKeyNameInput = "restore_key_name_input"
     static let restoreKeyNameRandom = "restore_key_name_random"
     static let restoreKeyNameClear = "restore_key_name_clear"
@@ -277,6 +281,7 @@ enum TestTags {
     static let settingsTwitter = "settings_twitter"
     static let settingsDebugSimulateFailSwap = "settings_debug_simulate_fail_swap"
     static let settingsDebugBrandColor = "settings_debug_brand_color"
+    static let settingsDebugTestNet = "settings_debug_test_net"
 
     static let premiumClose = "premium_close"
     /// The button under the feature list; it opens the list of plans
@@ -296,6 +301,11 @@ enum TestTags {
 
     static let appearanceBaseCurrency = "appearance_base_currency"
     static let appearanceReset = "appearance_reset"
+    static let appearanceTheme = "appearance_theme"
+    static let appearancePriceChange = "appearance_price_change"
+    static let appearanceLaunchScreen = "appearance_launch_screen"
+    static let appearanceBalanceValue = "appearance_balance_value"
+    static let appearanceLanguage = "appearance_language"
     static func currency(_ code: String) -> String {
         "currency_\(code)"
     }
@@ -311,6 +321,7 @@ enum TestTags {
     }
 
     static let securitySecureSend = "security_secure_send"
+    static let securityBalanceAutoHide = "security_balance_auto_hide"
     static let securityScamProtection = "security_scam_protection"
     static let securitySwapProtection = "security_swap_protection"
     static let securityRobberyProtectionAdd = "security_robbery_protection_add"
@@ -401,4 +412,9 @@ enum TestTags {
     static let addTokenClear = "add_token_clear"
 
     static let moneroAccountNameInput = "monero_account_name_input"
+
+    static let showExtendedKeyPurpose = "show_extended_key_purpose"
+    static let showExtendedKeyBlockchain = "show_extended_key_blockchain"
+    static let showExtendedKeyAccount = "show_extended_key_account"
+    static let showMoneroKeyType = "show_monero_key_type"
 }
