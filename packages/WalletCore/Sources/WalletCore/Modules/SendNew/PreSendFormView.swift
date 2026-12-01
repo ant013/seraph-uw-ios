@@ -1,7 +1,9 @@
 import SwiftUI
 
 /// The form shared by the Standard, Private and Cross Pay tabs of PreSendView: balance, amount/fiat input,
-/// address, tab-specific fields, cautions, a footer (info cards) and the Next button.
+/// address, tab-specific fields and the Next button. The cautions and then the `footer` (the tab's info cards)
+/// form the block at the bottom of the form area, above the button; a footer view supplies only its cards,
+/// without outer padding.
 struct PreSendFormView<Fields: View, Footer: View>: View {
     @ObservedObject var viewModel: BasePreSendViewModel
     let addressVisible: Bool
@@ -16,6 +18,11 @@ struct PreSendFormView<Fields: View, Footer: View>: View {
     let footer: () -> Footer
 
     @FocusState private var focusField: PreSendFocusField?
+
+    /// `false` for a form made with the `Footer == EmptyView` initializer
+    private var hasFooter: Bool {
+        Footer.self != EmptyView.self
+    }
 
     init(
         viewModel: BasePreSendViewModel,
@@ -36,15 +43,15 @@ struct PreSendFormView<Fields: View, Footer: View>: View {
     }
 
     var body: some View {
-        BottomGradientWrapper(gradientColor: .themeLawrence) {
+        BottomFloatingWrapper {
             ScrollView {
-                VStack(spacing: 16) {
+                BottomAnchoredScrollContent(hasCards: !viewModel.cautions.isEmpty || hasFooter) {
                     VStack(spacing: 0) {
                         AvailableBalanceView(
                             balance: viewModel.availableBalance,
                             token: viewModel.token,
-                            allAvailable: viewModel.maxAmountEnabled,
-                            currentValue: viewModel.amount,
+                            maxEnabled: viewModel.maxAmountEnabled,
+                            amountEntered: viewModel.amount != nil || !viewModel.amountString.isEmpty || !viewModel.fiatAmountString.isEmpty,
                             onSelect: { percent in
                                 viewModel.setAmountIn(percent: percent)
                                 focusField = nil
@@ -52,7 +59,10 @@ struct PreSendFormView<Fields: View, Footer: View>: View {
                             onClear: {
                                 viewModel.clearAmountIn()
                             },
-                            percents: viewModel.balancePercents
+                            percents: viewModel.balancePercents,
+                            // Cross Pay has neither percents nor MAX: only the balance and, after input, Clear
+                            showsMax: viewModel.maxAmountEnabled || !viewModel.balancePercents.isEmpty,
+                            identifiers: .init(balance: TestTags.sendBalance, percent: TestTags.sendPercent, max: TestTags.sendMax, clear: TestTags.sendClear)
                         )
                         .padding(.top, 16)
                         .padding(.horizontal, 16)
@@ -78,23 +88,28 @@ struct PreSendFormView<Fields: View, Footer: View>: View {
                         Color.themeBlade.frame(height: .heightOnePixel)
 
                         fields($focusField)
-
-                        if !viewModel.cautions.isEmpty {
-                            cautionsView()
-                        }
-
-                        footer()
                     }
+                } cards: {
+                    // A1: Send's caution cards keep the inline look
+                    CautionCardsView(cautions: viewModel.cautions, style: .inline, identifier: TestTags.sendCaution)
+
+                    footer()
                 }
-                .padding(.bottom, 32)
             }
             .onTapGesture {
                 focusField = nil
             }
+            .animation(.easeOut(duration: 0.25), value: viewModel.cautions.count)
         } bottomContent: {
             buttonView()
         }
         .animation(.easeOut(duration: 0.25), value: focusField != nil)
+        .onChange(of: viewModel.coinPrice == nil) { _, unavailable in
+            // the rate is gone while the fiat amount is typed: the token amount takes the focus
+            if unavailable, focusField == .fiatAmount {
+                focusField = .amount
+            }
+        }
     }
 
     private func inputView() -> some View {
@@ -109,6 +124,7 @@ struct PreSendFormView<Fields: View, Footer: View>: View {
             amountField: .amount,
             fiatField: .fiatAmount,
             amountIdentifier: TestTags.sendAmountInput,
+            fiatIdentifier: TestTags.sendFiatInput,
             onSelectToken: onSelectToken
         )
     }
@@ -238,20 +254,6 @@ struct PreSendFormView<Fields: View, Footer: View>: View {
                     isPresented = false
                 }
             )
-        }
-    }
-
-    @ViewBuilder private func cautionsView() -> some View {
-        let cautions = viewModel.cautions
-
-        if !cautions.isEmpty {
-            VStack(spacing: .margin12) {
-                ForEach(cautions.indices, id: \.self) { index in
-                    AlertCardView(caution: cautions[index], style: .inline)
-                }
-            }
-            .padding(.top, 12)
-            .padding(.horizontal, 16)
         }
     }
 }

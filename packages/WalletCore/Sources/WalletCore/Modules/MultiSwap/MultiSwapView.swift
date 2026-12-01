@@ -26,7 +26,7 @@ struct MultiSwapView: View {
             VStack(spacing: 0) {
                 if splitViewModel.splitAvailable {
                     FolderTabHeaderView(items: MultiSwapTab.allCases, currentItem: $currentTab) {
-                        FolderTabHeaderView.Tab(title: $0.title, icon: $0.icon)
+                        FolderTabHeaderView.Tab(title: $0.title, icon: $0.icon, accessibilityIdentifier: $0.identifier)
                     }
                 }
 
@@ -70,40 +70,42 @@ struct MultiSwapView: View {
         }
     }
 
-    /// Both tabs share the layout; the Private tab only adds the "Private Swap" alert card
+    /// Both tabs share the layout; the Split tab only adds the "Split Swap" alert card. The quote's cautions and that
+    /// card form the block at the bottom of the form area, above the button; the suggested-path banner stays under the form
     private func tabView(vm: MultiSwapViewModel, privateSwap: Bool) -> some View {
-        BottomGradientWrapper(gradientColor: .themeLawrence) {
+        let cautions = vm.currentQuote?.quote.cautions() ?? []
+
+        return BottomFloatingWrapper {
             ScrollView {
-                VStack(spacing: 16) {
-                    VStack(spacing: 0) {
-                        MultiSwapInputSection(viewModel: vm, focusedField: $focusedField, allowExternalReceive: true)
+                BottomAnchoredScrollContent(hasCards: !cautions.isEmpty || privateSwap) {
+                    VStack(spacing: 16) {
+                        VStack(spacing: 0) {
+                            MultiSwapInputSection(viewModel: vm, focusedField: $focusedField, allowExternalReceive: true)
 
-                        if let currentQuote = vm.currentQuote {
-                            quoteList(quote: currentQuote, vm: vm)
+                            if let currentQuote = vm.currentQuote {
+                                quoteList(quote: currentQuote, vm: vm)
+                            }
+                        }
+
+                        if let path = vm.suggestedPath {
+                            MultiSwapSuggestedPathView(path: path) { token in
+                                vm.tokenOut = token
+                            }
+                            .padding(.horizontal, 16)
                         }
                     }
-
-                    if let path = vm.suggestedPath {
-                        MultiSwapSuggestedPathView(path: path) { token in
-                            vm.tokenOut = token
-                        }
-                        .padding(.horizontal, 16)
-                    }
-
-                    if let currentQuote = vm.currentQuote {
-                        quoteCautionsView(quote: currentQuote)
-                    }
+                } cards: {
+                    CautionCardsView(cautions: cautions, identifier: TestTags.swapCaution)
 
                     if privateSwap {
                         AlertCardView(.init(icon: "info_filled", title: "swap.private.caution.title".localized, text: "swap.private.caution.text".localized, type: .regular))
-                            .padding(.horizontal, 16)
                     }
                 }
-                .padding(.bottom, 32)
             }
             .onTapGesture {
                 focusedField = nil
             }
+            .animation(.easeOut(duration: 0.25), value: cautions.count)
         } bottomContent: {
             buttonView(vm: vm)
         }
@@ -200,83 +202,52 @@ struct MultiSwapView: View {
         }
     }
 
+    /// One row: the route score with its dropdown opens the Routes screen, the rate flips its direction
     private func quoteList(quote: MultiSwapViewModel.Quote, vm: MultiSwapViewModel) -> some View {
-        VStack(spacing: 0) {
-            Cell(
-                style: .secondary,
-                middle: {
-                    RightButtonText(text: ComponentText(text: "swap.route".localized, colorStyle: .primary), textStyle: .subhead, icon: "arrow_s_down") {
-                        vm.stopAutoQuoting()
+        Cell(
+            style: .secondary,
+            middle: {
+                HStack(spacing: .margin8) {
+                    if let type = quote.venue.type {
+                        MultiSwapQuotesView.view(type: type, iconFirst: true, spacing: .margin6)
+                    } else {
+                        ThemeText("swap.route".localized, style: .subheadSB, colorStyle: .primary)
+                    }
 
-                        showSelectProvider()
-                    }
-                },
-                right: {
-                    if let price = vm.price {
-                        VStack(alignment: .trailing, spacing: 3) {
-                            ThemeText(price, style: .subheadSB, colorStyle: .primary)
-                                .multilineTextAlignment(.trailing)
-                                .minimumScaleFactor(0.5)
-                                .lineLimit(1)
-                                .id(price)
-                                .transition(.opacity)
-                                .onTapGesture {
-                                    vm.flipPrice()
-                                }
-                        }
-                        .animation(.easeInOut(duration: 0.15), value: price)
-                    }
+                    ThemeImage("arrow_s_down", size: .iconSize20, colorStyle: .primary)
                 }
-            )
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    vm.stopAutoQuoting()
 
-            if let type = quote.venue.type {
-                Cell(
-                    style: .secondary,
-                    middle: {
-                        HStack(spacing: 8) {
-                            ThemeText("swap.provider.score".localized, style: .subhead, colorStyle: .secondary)
-                            Image("information").icon(size: 20, colorStyle: .secondary)
-                        }
-                    }, right: {
-                        MultiSwapQuotesView.view(type: type)
-                    },
-                    action: {
-                        onTapProviderInfo()
+                    showSelectProvider()
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier(TestTags.swapRoute)
+            },
+            right: {
+                if let price = vm.price {
+                    VStack(alignment: .trailing, spacing: 3) {
+                        ThemeText(price, style: .subheadSB, colorStyle: .primary)
+                            .multilineTextAlignment(.trailing)
+                            .minimumScaleFactor(0.5)
+                            .lineLimit(1)
+                            .id(price)
+                            .transition(.opacity)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                vm.flipPrice()
+                            }
+                            .accessibilityIdentifier(TestTags.swapPrice)
                     }
-                )
+                    .animation(.easeInOut(duration: 0.15), value: price)
+                }
             }
-
-            // On the swap screen the time is shown only when it needs attention
-            if let timeState = quote.timeState, case .attention = timeState {
-                Cell(
-                    style: .secondary,
-                    middle: {
-                        HStack(spacing: 8) {
-                            ThemeText("swap.swapped_time".localized, style: .subhead, colorStyle: .secondary)
-                            Image("information").icon(size: 20, colorStyle: .secondary)
-                        }
-                    }, right: {
-                        MultiSwapQuotesView.view(time: timeState.value, colorStyle: timeState.colorStyle)
-                    },
-                    action: {
-                        Coordinator.shared.present(info: .swapTime)
-                    }
-                )
-            }
-        }
+        )
         .padding(.vertical, 8)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(TestTags.swapProvider)
-    }
-
-    @ViewBuilder private func quoteCautionsView(quote: MultiSwapViewModel.Quote) -> some View {
-        let cautions = quote.quote.cautions()
-
-        if !cautions.isEmpty {
-            ForEach(cautions.indices, id: \.self) { index in
-                AlertCardView(caution: cautions[index])
-            }
-        }
     }
 
     /// `quote` is the quote the AML precheck validated: the confirmation opens on exactly that route, even
@@ -368,12 +339,6 @@ struct MultiSwapView: View {
             } onDismiss: {
                 activeViewModel.autoQuoteIfRequired()
             }
-        }
-    }
-
-    private func onTapProviderInfo() {
-        Coordinator.shared.present(type: .bottomSheet) { isPresented in
-            MultiSwapProviderTypeBottomSheet(isPresented: isPresented)
         }
     }
 
@@ -469,8 +434,15 @@ enum MultiSwapTab: CaseIterable {
 
     var icon: String? {
         switch self {
-        case .privateSwap: return "fraud"
+        case .privateSwap: return "double_send"
         default: return nil
+        }
+    }
+
+    var identifier: String {
+        switch self {
+        case .standard: return TestTags.swapTabStandard
+        case .privateSwap: return TestTags.swapTabSplit
         }
     }
 }
