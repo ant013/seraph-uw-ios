@@ -32,3 +32,5 @@ You can use sample configuration in `Config.template.xcconfig` file.
 ## License
 
 This wallet is open source and available under the terms of the MIT License.
+
+<!-- seraph app smoke test -->
